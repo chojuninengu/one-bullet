@@ -27,6 +27,12 @@ Every day at 00:00 UTC, a new solver-validated tactical chamber unlocks. You are
 03-reddit-game-2026/
 ├── SPEC.md                           # Locked v1 spec with rules, constraints, and schedule
 ├── README.md                         # Project roadmap and quickstart
+├── package.json                      # Scripts (test, typecheck) and dev tooling
+├── tsconfig.json                     # Strict TypeScript config
+├── src/
+│   └── shared/
+│       ├── sim.ts                    # Deterministic shared ricochet simulation (client + server)
+│       └── sim.test.ts               # Vitest suite: reflection, multi-bounce, golden vector, limits
 └── docs/
     └── research/
         └── winning-strategies.md     # Competitive analysis of past Devvit hackathon winners
