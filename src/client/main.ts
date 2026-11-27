@@ -16,13 +16,42 @@
 import { CHAMBERS, getUtcDayIndex } from "../shared/chambers.js";
 import { simulateShot } from "../shared/sim.js";
 import type { Chamber, Point, SimulationResult, Vector } from "../shared/sim.js";
+import { MAX_ATTEMPTS } from "../shared/rules.js";
+import { buildShareCard } from "../shared/shareCard.js";
+import { computeStreak, EMPTY_STREAK } from "../shared/streak.js";
+import type { StreakState } from "../shared/streak.js";
+import { SUBMIT_SHOT_PATH } from "../shared/api.js";
+import type { SubmitShotRequest, SubmitShotResponse } from "../shared/api.js";
 import "./style.css";
 
 const PAPER = "#f7f4ea";
 const INK = "#111111";
 const CRIMSON = "#e63946";
-const MAX_ATTEMPTS = 3;
 const PREVIEW_PX = 80;
+const LOCAL_STREAK_KEY = "ob:streak";
+
+function loadLocalStreak(): StreakState {
+  try {
+    const raw = window.localStorage.getItem(LOCAL_STREAK_KEY);
+    if (!raw) return { ...EMPTY_STREAK };
+    const parsed = JSON.parse(raw) as Partial<StreakState>;
+    return {
+      lastDay: typeof parsed.lastDay === "number" ? parsed.lastDay : -1,
+      streak: typeof parsed.streak === "number" ? parsed.streak : 0,
+      best: typeof parsed.best === "number" ? parsed.best : 0,
+    };
+  } catch {
+    return { ...EMPTY_STREAK };
+  }
+}
+
+function saveLocalStreak(state: StreakState): void {
+  try {
+    window.localStorage.setItem(LOCAL_STREAK_KEY, JSON.stringify(state));
+  } catch {
+    // Storage may be unavailable (private mode); offline streak is best-effort.
+  }
+}
 
 type Phase = "aiming" | "firing" | "cleared" | "failed";
 
@@ -140,6 +169,10 @@ class Game {
   private readonly elCloseArchiveBtn = el<HTMLButtonElement>("closeArchiveBtn");
   private readonly elArchiveModal = el<HTMLDivElement>("archiveModal");
   private readonly elArchiveGrid = el<HTMLDivElement>("archiveGrid");
+  private readonly elShare = el<HTMLButtonElement>("shareBtn");
+  private readonly elToast = el<HTMLDivElement>("toast");
+  private readonly elCardStanding = el<HTMLParagraphElement>("cardStanding");
+  private readonly elStatStreak = el<HTMLElement>("statStreak");
 
   private cssW = 0;
   private cssH = 0;
@@ -150,6 +183,13 @@ class Game {
   private chamber: Chamber = CHAMBERS[0];
   private attemptsUsed = 0;
   private readonly todayIndex: number = getUtcDayIndex();
+
+  private lastAim: Vector | null = null;
+  private shareText = "";
+  private lastStreak = 0;
+  private lastPercentile: number | null = null;
+  private localStreak: StreakState = loadLocalStreak();
+  private toastTimer: number | undefined;
 
   private phase: Phase = "aiming";
   private dragging = false;
@@ -195,6 +235,9 @@ class Game {
     this.elArchiveBtn.addEventListener("click", () => this.openArchive());
     this.elCardArchiveBtn.addEventListener("click", () => this.openArchive());
     this.elCloseArchiveBtn.addEventListener("click", () => this.closeArchive());
+    this.elShare.addEventListener("click", () => {
+      void this.copyShare();
+    });
     this.elArchiveModal.addEventListener("click", (e) => {
       if (e.target === this.elArchiveModal) this.closeArchive();
     });
@@ -214,6 +257,9 @@ class Game {
           phase: this.phase,
           chamberId: this.chamber.id,
           attemptsUsed: this.attemptsUsed,
+          streakDays: this.lastStreak,
+          betterThanPct: this.lastPercentile,
+          shareText: this.shareText,
           shooter: { ...this.chamber.shooter },
           transform: { ...this.transform },
         }),
@@ -437,6 +483,7 @@ class Game {
 
   private fire(aim: Vector): void {
     this.attemptsUsed += 1;
+    this.lastAim = { x: aim.x, y: aim.y };
     this.updateAmmo();
 
     const result = simulateShot(this.chamber, aim);
@@ -607,7 +654,12 @@ class Game {
     if (!result) return;
     if (result.success) {
       this.phase = "cleared";
+      this.prepareShare(result);
       this.showCard(true);
+      const aim = this.lastAim;
+      if (aim && this.chamberIndex === this.todayIndex) {
+        void this.submitToServer(aim);
+      }
     } else if (this.attemptsUsed >= MAX_ATTEMPTS) {
       this.phase = "failed";
       this.showCard(false);
@@ -626,8 +678,104 @@ class Game {
       : "The chamber held. Reset and try again.";
     this.elAttempts.textContent = String(this.attemptsUsed);
     this.elBounces.textContent = result ? String(result.bounceCount) : "0";
+    this.elStatStreak.textContent = String(this.lastStreak);
+    this.elShare.hidden = !win;
     this.elNext.textContent = win ? "NEXT CHAMBER" : "RETRY CHAMBER";
+    this.renderStanding(win);
     this.elCard.hidden = false;
+  }
+
+  /** Build the local (offline) share card and advance the local streak. */
+  private prepareShare(result: SimulationResult): void {
+    if (this.chamberIndex === this.todayIndex) {
+      this.localStreak = computeStreak(this.localStreak, this.todayIndex);
+      saveLocalStreak(this.localStreak);
+    }
+    this.lastStreak = this.localStreak.streak;
+    this.lastPercentile = null;
+    this.shareText = buildShareCard({
+      day: this.chamberIndex + 1,
+      attemptsUsed: this.attemptsUsed,
+      maxAttempts: MAX_ATTEMPTS,
+      bounces: result.bounceCount,
+      streakDays: this.lastStreak,
+    });
+  }
+
+  private renderStanding(win: boolean): void {
+    if (win && this.lastPercentile !== null) {
+      this.elCardStanding.textContent = `Better than ${this.lastPercentile}% of players today`;
+      this.elCardStanding.hidden = false;
+    } else {
+      this.elCardStanding.hidden = true;
+    }
+  }
+
+  /** Send the clearing shot to the server for validation and ranking. */
+  private async submitToServer(aim: Vector): Promise<void> {
+    // Standalone Vite dev has no Devvit server, so skip the call to keep the
+    // console clean. Inside the Devvit webview the built client always posts.
+    if (import.meta.env.DEV) return;
+
+    const request: SubmitShotRequest = {
+      chamberId: this.chamber.id,
+      dayIndex: this.chamberIndex,
+      aim: { x: aim.x, y: aim.y },
+      attemptsUsed: this.attemptsUsed,
+    };
+    try {
+      const response = await fetch(SUBMIT_SHOT_PATH, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(request),
+      });
+      if (!response.ok) return;
+      const data = (await response.json()) as SubmitShotResponse;
+      if (!data.accepted || this.phase !== "cleared") return;
+      this.shareText = data.shareCard || this.shareText;
+      this.lastStreak = data.streakDays;
+      this.lastPercentile = data.betterThanPct;
+      this.elStatStreak.textContent = String(this.lastStreak);
+      this.renderStanding(true);
+    } catch {
+      // Offline or outside Devvit: keep the locally built share card.
+    }
+  }
+
+  private async copyShare(): Promise<void> {
+    if (!this.shareText) return;
+    try {
+      await navigator.clipboard.writeText(this.shareText);
+      this.showToast("COPIED TO CLIPBOARD");
+    } catch {
+      this.fallbackCopy(this.shareText);
+    }
+  }
+
+  private fallbackCopy(text: string): void {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch {
+      ok = false;
+    }
+    document.body.removeChild(area);
+    this.showToast(ok ? "COPIED TO CLIPBOARD" : "COPY FAILED");
+  }
+
+  private showToast(message: string): void {
+    this.elToast.textContent = message;
+    this.elToast.hidden = false;
+    if (this.toastTimer !== undefined) window.clearTimeout(this.toastTimer);
+    this.toastTimer = window.setTimeout(() => {
+      this.elToast.hidden = true;
+    }, 1700);
   }
 
   private onNext(): void {

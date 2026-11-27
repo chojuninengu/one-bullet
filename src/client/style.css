@@ -284,6 +284,58 @@ body {
   box-shadow: 2px 2px 0 var(--ink);
 }
 
+.btn-share {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 5px 5px 0 var(--crimson);
+}
+
+.btn-share:hover {
+  background: #000000;
+}
+
+.btn-share:active {
+  transform: translate(3px, 3px);
+  box-shadow: 2px 2px 0 var(--crimson);
+}
+
+.btn-share[hidden] {
+  display: none;
+}
+
+.card-standing {
+  margin: -8px 0 16px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--crimson);
+}
+
+.card-standing[hidden] {
+  display: none;
+}
+
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: max(28px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  padding: 10px 16px;
+  border: 2px solid var(--paper);
+  box-shadow: 4px 4px 0 var(--crimson);
+  z-index: 30;
+  pointer-events: none;
+}
+
+.toast[hidden] {
+  display: none;
+}
+
 /* Chamber Archive Modal */
 .modal {
   position: absolute;

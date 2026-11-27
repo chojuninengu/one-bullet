@@ -4,7 +4,16 @@
 > **Platform**: Reddit Developer Platform (Devvit Web + Redis)  
 > **Target Prize**: Best Daily Game ($15,000 Cash)  
 > **Architect & Decider**: Ju-Nine  
-> **Status**: Phase 1 Complete (Locked Spec) &bull; Phase 2 In Progress  
+> **Status**: M0-M3 Complete (sim, client, content, community loop) &bull; M4 Next
+
+## Quickstart
+
+```bash
+npm install
+npm run dev        # play locally at http://localhost:5173
+npm test           # 61 unit tests
+npm run build      # dist/client (webview) + dist/server (Devvit server)
+```
 
 ---
 
@@ -27,21 +36,39 @@ Every day at 00:00 UTC, a new solver-validated tactical chamber unlocks. You are
 03-reddit-game-2026/
 ├── SPEC.md                           # Locked v1 spec with rules, constraints, and schedule
 ├── README.md                         # Project roadmap and quickstart
-├── index.html                        # Vite game shell (HUD, end card, canvas)
-├── vite.config.ts                    # Minimal Vite config (dev server + build)
-├── package.json                      # Scripts (dev, build, test, typecheck) and dev tooling
+├── devvit.json                       # Devvit app config: post/server dirs, redis permission, triggers
+├── index.html                        # Vite game shell (HUD, end card, archive, share, canvas)
+├── vite.config.ts                    # Vite client build into dist/client for the webview
+├── package.json                      # Scripts (dev, build, clean, test, typecheck) and dev tooling
 ├── tsconfig.json                     # Strict TypeScript config
 ├── public/
 │   └── favicon.svg                   # Manga bullet mark, no stock assets
 ├── src/
 │   ├── shared/
-│   │   ├── sim.ts                    # Deterministic shared ricochet simulation (client + server)
-│   │   ├── sim.test.ts               # Engine suite: reflection, multi-bounce, limits, invariants
-│   │   ├── chambers.ts               # Three hand-crafted, human-solvable M1 chambers
-│   │   └── chambers.test.ts          # Structure, solvability sweep, and golden-vector locks
-│   └── client/
-│       ├── main.ts                   # Manga canvas client: aim, fire, bullet-time, end card
-│       └── style.css                 # Ink-on-paper visual identity
+│   │   ├── sim.ts / sim.test.ts      # Deterministic ricochet engine (client + server)
+│   │   ├── chambers.ts               # M1 hand-crafted chambers + barrel helpers
+│   │   ├── chambers.test.ts          # Structure, solvability sweep, golden-vector locks
+│   │   ├── dailyChambers.ts          # 30 solver-validated daily chambers + UTC day index
+│   │   ├── rules.ts                  # Shared constants (attempts, rotation length)
+│   │   ├── streak.ts / streak.test.ts# Pure streak rule (server + offline client)
+│   │   ├── shareCard.ts / .test.ts   # Spoiler-tagged Reddit share card
+│   │   └── api.ts                    # Typed client/server API contract
+│   ├── solver/
+│   │   ├── solver.ts / solver.test.ts# Offline coverage solver + difficulty bands
+│   │   └── generate30.ts             # Regenerates the committed 30-day suite
+│   ├── client/
+│   │   ├── main.ts                   # Manga canvas client: aim, fire, bullet-time, share
+│   │   └── style.css                 # Ink-on-paper visual identity
+│   └── server/
+│       ├── index.ts                  # Devvit Web server entry (/api + /internal routes)
+│       ├── devvitRedis.ts            # Devvit redis client -> RedisLike adapter
+│       ├── redisPort.ts              # RedisLike port + scan-free key builders
+│       ├── shotValidator.ts / .test.ts  # Server re-simulation of submitted shots
+│       ├── leaderboard.ts / .test.ts    # Redis sorted-set daily leaderboard
+│       ├── streak.ts / .test.ts         # Redis hash streak storage
+│       ├── scoring.ts / scoring.test.ts # Score packing + percentile math
+│       ├── submitShot.ts / .test.ts     # Validate + record + share-card orchestration
+│       └── testing/                  # In-memory Redis fake + solver helper
 └── docs/
     └── research/
         └── winning-strategies.md     # Competitive analysis of past Devvit hackathon winners
@@ -49,13 +76,27 @@ Every day at 00:00 UTC, a new solver-validated tactical chamber unlocks. You are
 
 ---
 
+## Devvit wiring
+
+`devvit.json` targets the Devvit Web config schema:
+
+- `post.dir` = `dist/client` (the Vite webview bundle), entry `index.html`.
+- `server.dir` = `dist/server`, entry `index.cjs` (esbuild bundle of `src/server`).
+- `permissions.redis` = `true` for leaderboards and streaks.
+- `triggers.onPostDelete` = `/internal/triggers/post-delete` for privacy cleanup.
+
+The client posts winning shots to `POST /api/submit-shot`, which re-runs the
+shared engine server-side before anything is written to Redis.
+
+---
+
 ## 📅 Delivery Milestones (Deadline: Dec 8, 2026)
 
 | Milestone | Target Date | Status | Deliverable |
 |---|---|---|---|
-| **M0: Smoke Test** | Nov 28 | 🟡 Sim done, Devvit pending | Deterministic sim core with unit tests (done); Devvit hello-world in private test subreddit (pending) |
+| **M0: Smoke Test** | Nov 28 | 🟢 Done | Deterministic sim core with tests; Devvit scaffold landed in M3 |
 | **M1: Golden Path** | Nov 29-30 | 🟢 Done | Aim, fire, ricochet, win/lose, bullet-time on 3 hand-crafted chambers |
-| **M2: Content Pipeline** | Dec 1-2 | ⚪ Queued | Chamber solver + 30 validated chambers committed as JSON |
-| **M3: Community & Redis**| Dec 3-4 | ⚪ Queued | Devvit Redis leaderboards, streaks, and Reddit comment card generation |
+| **M2: Content Pipeline** | Dec 1-2 | 🟢 Done | Directional solver + 30 validated daily chambers + UTC day index + archive |
+| **M3: Community & Redis**| Dec 3-4 | 🟢 Done | Devvit Web server, Redis leaderboards, streaks, spoiler share card |
 | **M4: Hardening** | Dec 5-6 | ⚪ Queued | Onboarding test, mobile device matrix verification, performance audit |
 | **M5: Ship & Submit** | Dec 7-8 | ⚪ Queued | Public demo post in subreddit, Devpost submission packaging, final buffer |
