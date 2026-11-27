@@ -31,7 +31,7 @@ export interface SubmitDeps {
  */
 export async function submitShot(
   deps: SubmitDeps,
-  request: SubmitShotRequest
+  request: SubmitShotRequest | null | undefined
 ): Promise<SubmitShotResponse> {
   const nowMs = deps.nowMs ?? Date.now();
   const validation = validateShot(request, nowMs);
@@ -40,8 +40,8 @@ export async function submitShot(
     return {
       accepted: false,
       reason: validation.reason,
-      dayIndex: request.dayIndex,
-      attemptsUsed: request.attemptsUsed,
+      dayIndex: typeof request?.dayIndex === "number" ? request.dayIndex : -1,
+      attemptsUsed: typeof request?.attemptsUsed === "number" ? request.attemptsUsed : 0,
       bounces: 0,
       streakDays: 0,
       betterThanPct: 0,

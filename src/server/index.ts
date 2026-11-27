@@ -24,6 +24,7 @@ import type {
 import { devvitRedisClient } from "./devvitRedis.js";
 import { submitShot } from "./submitShot.js";
 import { getTopScores } from "./leaderboard.js";
+import { handlePostDelete, type PostDeletePayload } from "./privacy.js";
 
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8" };
 
@@ -70,9 +71,14 @@ const server = createServer(async (req, res) => {
     }
 
     if (method === "POST" && url.pathname === "/internal/triggers/post-delete") {
-      // Privacy: we only ever store subreddit-scoped gameplay state keyed by
-      // user id, never post bodies, so there is nothing post-scoped to purge.
-      // Player-scoped data can be removed with clearStreak when required.
+      // Privacy: purge the deleted post author's leaderboard and streak state.
+      let payload: PostDeletePayload = {};
+      try {
+        payload = (await readJson(req)) as PostDeletePayload;
+      } catch {
+        payload = {};
+      }
+      await handlePostDelete(devvitRedisClient(), payload);
       sendJson(res, 200, { status: "ok" });
       return;
     }

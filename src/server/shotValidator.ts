@@ -15,6 +15,7 @@ import { MAX_ATTEMPTS } from "../shared/rules.js";
 import type { SubmitShotRequest } from "../shared/api.js";
 
 export type RejectionReason =
+  | "malformed-request"
   | "invalid-attempts"
   | "unknown-chamber"
   | "wrong-day"
@@ -54,9 +55,13 @@ function isFiniteNumber(value: unknown): value is number {
  * @param nowMs Server clock used to decide which chamber is today's.
  */
 export function validateShot(
-  submission: SubmitShotRequest,
+  submission: SubmitShotRequest | null | undefined,
   nowMs: number = Date.now()
 ): ShotValidation {
+  if (!submission || typeof submission !== "object") {
+    return reject("malformed-request");
+  }
+
   const attemptsUsed = submission.attemptsUsed;
   if (!Number.isInteger(attemptsUsed) || attemptsUsed < 1 || attemptsUsed > MAX_ATTEMPTS) {
     return reject("invalid-attempts");

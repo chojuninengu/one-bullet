@@ -22,6 +22,7 @@ export interface RedisLike {
   hSet(key: string, fieldValues: Record<string, string>): Promise<number>;
   hGet(key: string, field: string): Promise<string | undefined>;
   hGetAll(key: string): Promise<Record<string, string>>;
+  hDel(key: string, fields: string[]): Promise<number>;
 
   zAdd(key: string, ...members: Array<{ member: string; score: number }>): Promise<number>;
   zScore(key: string, member: string): Promise<number | undefined>;
@@ -32,6 +33,7 @@ export interface RedisLike {
     start: number,
     stop: number
   ): Promise<Array<{ member: string; score: number }>>;
+  zRem(key: string, members: string[]): Promise<number>;
 }
 
 function pad2(value: number): string {

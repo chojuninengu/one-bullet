@@ -22,6 +22,22 @@ import { computeStreak, EMPTY_STREAK } from "../shared/streak.js";
 import type { StreakState } from "../shared/streak.js";
 import { SUBMIT_SHOT_PATH } from "../shared/api.js";
 import type { SubmitShotRequest, SubmitShotResponse } from "../shared/api.js";
+import {
+  chamberBounds,
+  computeTransform,
+  screenToWorld,
+  worldToScreen,
+  type ViewTransform,
+} from "./viewport.js";
+import {
+  advanceFx,
+  createSplatter,
+  createSpeedLines,
+  pushFx,
+  shakeForImpact,
+  type FX,
+} from "./fx.js";
+import { createReplacingTimer, type ReplacingTimer } from "./timer.js";
 import "./style.css";
 
 const PAPER = "#f7f4ea";
@@ -54,18 +70,6 @@ function saveLocalStreak(state: StreakState): void {
 }
 
 type Phase = "aiming" | "firing" | "cleared" | "failed";
-
-type FX =
-  | { kind: "line"; x: number; y: number; dx: number; dy: number; len: number; life: number; max: number }
-  | { kind: "particle"; x: number; y: number; vx: number; vy: number; r: number; life: number; max: number; color: string };
-
-interface Transform {
-  scale: number;
-  offsetX: number;
-  offsetY: number;
-  minX: number;
-  minY: number;
-}
 
 /** Small deterministic PRNG (mulberry32). Cosmetic only; keeps FX reproducible. */
 function mulberry32(seed: number): () => number {
@@ -189,7 +193,7 @@ class Game {
   private lastStreak = 0;
   private lastPercentile: number | null = null;
   private localStreak: StreakState = loadLocalStreak();
-  private toastTimer: number | undefined;
+  private readonly toastTimer: ReplacingTimer = createReplacingTimer();
 
   private phase: Phase = "aiming";
   private dragging = false;
@@ -212,7 +216,7 @@ class Game {
   private shake = 0;
   private reducedMotion = false;
 
-  private transform: Transform = { scale: 1, offsetX: 0, offsetY: 0, minX: 0, minY: 0 };
+  private transform: ViewTransform = { scale: 1, offsetX: 0, offsetY: 0, minX: 0, minY: 0 };
   private rng = mulberry32(0x1f123bb5);
   private lastTime = 0;
 
@@ -298,54 +302,16 @@ class Game {
     return tctx.createPattern(tile, "repeat");
   }
 
-  private bounds(): { minX: number; minY: number; maxX: number; maxY: number } {
-    let minX = this.chamber.shooter.x;
-    let minY = this.chamber.shooter.y;
-    let maxX = minX;
-    let maxY = minY;
-    const consider = (p: Point): void => {
-      minX = Math.min(minX, p.x);
-      minY = Math.min(minY, p.y);
-      maxX = Math.max(maxX, p.x);
-      maxY = Math.max(maxY, p.y);
-    };
-    for (const w of this.chamber.walls) {
-      consider(w.p1);
-      consider(w.p2);
-    }
-    for (const t of this.chamber.targets) consider(t.center);
-    return { minX, minY, maxX, maxY };
-  }
-
   private updateTransform(): void {
-    const b = this.bounds();
-    const pad = 16;
-    const availW = Math.max(120, this.cssW - 28);
-    const availH = Math.max(120, this.cssH - 120);
-    const worldW = b.maxX - b.minX + pad * 2;
-    const worldH = b.maxY - b.minY + pad * 2;
-    const scale = Math.min(availW / worldW, availH / worldH);
-    const contentW = worldW * scale;
-    const contentH = worldH * scale;
-    const originX = (this.cssW - contentW) / 2;
-    const originY = (this.cssH - contentH) / 2 + 8;
-    this.transform = {
-      scale,
-      offsetX: originX + pad * scale - b.minX * scale,
-      offsetY: originY + pad * scale - b.minY * scale,
-      minX: b.minX,
-      minY: b.minY,
-    };
+    this.transform = computeTransform(this.cssW, this.cssH, chamberBounds(this.chamber));
   }
 
   private toScreen(p: Point): Point {
-    const t = this.transform;
-    return { x: p.x * t.scale + t.offsetX, y: p.y * t.scale + t.offsetY };
+    return worldToScreen(this.transform, p);
   }
 
   private toWorld(p: Point): Point {
-    const t = this.transform;
-    return { x: (p.x - t.offsetX) / t.scale, y: (p.y - t.offsetY) / t.scale };
+    return screenToWorld(this.transform, p);
   }
 
   private setChamber(index: number): void {
@@ -576,53 +542,8 @@ class Game {
     return { x: a.x + (b.x - a.x) * local, y: a.y + (b.y - a.y) * local };
   }
 
-  private spawnSpeedLines(pos: Point): void {
-    const count = this.reducedMotion ? 0 : 7;
-    for (let i = 0; i < count; i++) {
-      const dx = this.rng() * 2 - 1;
-      const dy = this.rng() * 2 - 1;
-      const dir = normalize({ x: dx, y: dy });
-      this.fx.push({
-        kind: "line",
-        x: pos.x,
-        y: pos.y,
-        dx: dir.x,
-        dy: dir.y,
-        len: 14 + this.rng() * 34,
-        life: 0.35,
-        max: 0.35,
-      });
-    }
-  }
-
-  private spawnSplatter(pos: Point): void {
-    const count = 12;
-    for (let i = 0; i < count; i++) {
-      const dx = this.rng() * 2 - 1;
-      const dy = this.rng() * 2 - 1;
-      this.fx.push({
-        kind: "particle",
-        x: pos.x,
-        y: pos.y,
-        vx: dx * 46,
-        vy: dy * 46,
-        r: 1.6 + this.rng() * 2.6,
-        life: 0.5,
-        max: 0.5,
-        color: this.rng() > 0.5 ? INK : CRIMSON,
-      });
-    }
-  }
-
   private update(dt: number): void {
-    for (const f of this.fx) f.life -= dt;
-    this.fx = this.fx.filter((f) => f.life > 0);
-    for (const f of this.fx) {
-      if (f.kind === "particle") {
-        f.x += f.vx * dt;
-        f.y += f.vy * dt;
-      }
-    }
+    this.fx = advanceFx(this.fx, dt);
     if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 5.5);
 
     if (this.phase !== "firing") return;
@@ -632,15 +553,15 @@ class Game {
     while (this.impactCursor < this.impacts.length && this.traveled >= this.impacts[this.impactCursor].dist) {
       const impact = this.impacts[this.impactCursor];
       this.impactCursor += 1;
-      this.spawnSpeedLines(impact.pos);
-      if (!this.reducedMotion) this.shake = 1;
+      pushFx(this.fx, createSpeedLines(impact.pos, this.rng, this.reducedMotion));
+      this.shake = Math.max(this.shake, shakeForImpact(this.reducedMotion));
     }
 
     while (this.hitCursor < this.hitEvents.length && this.traveled >= this.hitEvents[this.hitCursor].dist) {
       const hit = this.hitEvents[this.hitCursor];
       this.hitCursor += 1;
       this.destroyed.add(hit.id);
-      this.spawnSplatter(hit.pos);
+      pushFx(this.fx, createSplatter(hit.pos, this.rng, this.reducedMotion, INK, CRIMSON));
     }
 
     if (this.traveled >= this.totalPathDist) {
@@ -772,8 +693,7 @@ class Game {
   private showToast(message: string): void {
     this.elToast.textContent = message;
     this.elToast.hidden = false;
-    if (this.toastTimer !== undefined) window.clearTimeout(this.toastTimer);
-    this.toastTimer = window.setTimeout(() => {
+    this.toastTimer.schedule(() => {
       this.elToast.hidden = true;
     }, 1700);
   }

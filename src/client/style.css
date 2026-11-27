@@ -40,6 +40,9 @@ body {
   width: 100%;
   height: 100%;
   touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   cursor: crosshair;
 }
 
@@ -318,8 +321,10 @@ body {
 .toast {
   position: absolute;
   left: 50%;
-  bottom: max(28px, env(safe-area-inset-bottom));
+  bottom: max(64px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
+  max-width: 82vw;
+  text-align: center;
   background: var(--ink);
   color: var(--paper);
   font-size: 12px;

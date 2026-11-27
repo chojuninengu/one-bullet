@@ -4,14 +4,14 @@
 > **Platform**: Reddit Developer Platform (Devvit Web + Redis)  
 > **Target Prize**: Best Daily Game ($15,000 Cash)  
 > **Architect & Decider**: Ju-Nine  
-> **Status**: M0-M3 Complete (sim, client, content, community loop) &bull; M4 Next
+> **Status**: M0-M4 Complete (sim, client, content, community, hardening) &bull; M5 Next
 
 ## Quickstart
 
 ```bash
 npm install
 npm run dev        # play locally at http://localhost:5173
-npm test           # 61 unit tests
+npm test           # 105 unit tests
 npm run build      # dist/client (webview) + dist/server (Devvit server)
 ```
 
@@ -58,6 +58,9 @@ Every day at 00:00 UTC, a new solver-validated tactical chamber unlocks. You are
 │   │   └── generate30.ts             # Regenerates the committed 30-day suite
 │   ├── client/
 │   │   ├── main.ts                   # Manga canvas client: aim, fire, bullet-time, share
+│   │   ├── viewport.ts / .test.ts    # Pure auto-scaling transform + device matrix tests
+│   │   ├── fx.ts / fx.test.ts        # Bounded ink-splatter + speed-line lifecycle
+│   │   ├── timer.ts / timer.test.ts  # Replacing toast timer (no leaks on rapid clicks)
 │   │   └── style.css                 # Ink-on-paper visual identity
 │   └── server/
 │       ├── index.ts                  # Devvit Web server entry (/api + /internal routes)
@@ -68,6 +71,8 @@ Every day at 00:00 UTC, a new solver-validated tactical chamber unlocks. You are
 │       ├── streak.ts / .test.ts         # Redis hash streak storage
 │       ├── scoring.ts / scoring.test.ts # Score packing + percentile math
 │       ├── submitShot.ts / .test.ts     # Validate + record + share-card orchestration
+│       ├── privacy.ts                    # onPostDelete cleanup of boards + streaks
+│       ├── security.test.ts              # Adversarial fuzzing of /api/submit-shot
 │       └── testing/                  # In-memory Redis fake + solver helper
 └── docs/
     └── research/
@@ -98,5 +103,5 @@ shared engine server-side before anything is written to Redis.
 | **M1: Golden Path** | Nov 29-30 | 🟢 Done | Aim, fire, ricochet, win/lose, bullet-time on 3 hand-crafted chambers |
 | **M2: Content Pipeline** | Dec 1-2 | 🟢 Done | Directional solver + 30 validated daily chambers + UTC day index + archive |
 | **M3: Community & Redis**| Dec 3-4 | 🟢 Done | Devvit Web server, Redis leaderboards, streaks, spoiler share card |
-| **M4: Hardening** | Dec 5-6 | ⚪ Queued | Onboarding test, mobile device matrix verification, performance audit |
+| **M4: Hardening** | Dec 5-6 | 🟢 Done | Adversarial security fuzzing, device-matrix transform tests, FX/timer memory audit |
 | **M5: Ship & Submit** | Dec 7-8 | ⚪ Queued | Public demo post in subreddit, Devpost submission packaging, final buffer |

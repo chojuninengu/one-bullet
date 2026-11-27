@@ -74,6 +74,15 @@ export function createFakeRedis(): RedisLike {
     async hGetAll(key) {
       return Object.fromEntries(hash(key).entries());
     },
+    async hDel(key, fields) {
+      const h = hashes.get(key);
+      if (!h) return 0;
+      let removed = 0;
+      for (const field of fields) {
+        if (h.delete(field)) removed += 1;
+      }
+      return removed;
+    },
 
     async zAdd(key, ...members) {
       const z = zset(key);
@@ -100,6 +109,15 @@ export function createFakeRedis(): RedisLike {
       const from = start < 0 ? Math.max(0, ordered.length + start) : start;
       const to = stop < 0 ? ordered.length + stop : stop;
       return ordered.slice(from, to + 1).map((entry) => ({ ...entry }));
+    },
+    async zRem(key, members) {
+      const z = zsets.get(key);
+      if (!z) return 0;
+      let removed = 0;
+      for (const member of members) {
+        if (z.delete(member)) removed += 1;
+      }
+      return removed;
     },
   };
 }
