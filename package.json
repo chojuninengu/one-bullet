@@ -1,19 +1,23 @@
 {
   "name": "one-bullet",
-  "version": "0.1.0",
-  "private": true,
+  "version": "1.0.0",
+  "description": "Tactile Manga Ricochet Daily Game for Reddit (Devvit Web + Redis)",
   "type": "module",
-  "description": "One Bullet: a daily one-shot ricochet puzzle for Reddit (Devvit Web).",
-  "author": "Ju-Nine",
-  "license": "UNLICENSED",
   "scripts": {
     "test": "vitest run",
-    "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "test:watch": "vitest"
   },
+  "keywords": [
+    "reddit",
+    "devvit",
+    "game",
+    "puzzle",
+    "ricochet"
+  ],
+  "author": "Ju-Nine",
+  "license": "MIT",
   "devDependencies": {
-    "@types/node": "^22.20.7",
-    "typescript": "^5.6.3",
-    "vitest": "^2.1.8"
+    "typescript": "^5.7.0",
+    "vitest": "^2.1.0"
   }
 }
