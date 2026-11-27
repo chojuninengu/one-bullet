@@ -32,6 +32,8 @@ export interface Target {
 
 export interface Chamber {
   id: string;
+  /** Optional human-readable name used by the client and the end card. */
+  name?: string;
   shooter: Point;
   walls: Wall[];
   targets: Target[];
@@ -42,9 +44,11 @@ export interface Chamber {
 export interface SimulationResult {
   success: boolean;
   targetsHit: string[];
+  /** Trajectory vertices: shooter first, then every wall contact, then the stop point. */
   bounces: Point[];
   totalDistance: number;
   finalPosition: Point;
+  /** Number of wall reflections performed before the bullet stopped. */
   bounceCount: number;
 }
 
@@ -178,14 +182,48 @@ function intersectSegmentCircle(
   }
 
   // Distance to first contact point along the segment
+  void end;
   return entryT > 0 ? entryT : 0;
+}
+
+/**
+ * Finds every still-alive target struck along a single ray segment and returns
+ * them sorted by entry distance, nearest first.
+ */
+function collectTargetHits(
+  start: Point,
+  dir: Vector,
+  segLen: number,
+  remainingTargets: Map<string, Target>
+): Array<{ id: string; distance: number }> {
+  const end: Point = {
+    x: start.x + dir.x * segLen,
+    y: start.y + dir.y * segLen,
+  };
+
+  const hits: Array<{ id: string; distance: number }> = [];
+
+  for (const [id, target] of remainingTargets.entries()) {
+    const hitDist = intersectSegmentCircle(start, end, dir, segLen, target);
+    if (hitDist !== null) {
+      hits.push({ id, distance: hitDist });
+    }
+  }
+
+  hits.sort((a, b) => a.distance - b.distance);
+  return hits;
 }
 
 /**
  * Runs the deterministic ricochet simulation.
  *
+ * The bullet reflects off walls up to `maxBounces` times and passes through each
+ * target it crosses. The simulation stops the instant the last target is
+ * cleared, so the reported `bounceCount` is the number of reflections the shot
+ * actually needed, not one more.
+ *
  * @param chamber The room layout, targets, and constraints.
- * @param rawAim The user's aim direction (will be normalized).
+ * @param rawAim The user's aim direction (normalized internally).
  * @returns SimulationResult containing all trajectory and clearance data.
  */
 export function simulateShot(
@@ -217,77 +255,79 @@ export function simulateShot(
   const maxDistance = chamber.maxDistance ?? 10000;
 
   while (bounceCount < chamber.maxBounces && totalDistance < maxDistance) {
-    // 1. Find the nearest wall intersection
+    // 1. Find the nearest wall intersection ahead of the bullet.
     let nearestHit: RaySegmentHit | null = null;
-
     for (const wall of chamber.walls) {
       const hit = intersectRaySegment(currentPos, currentDir, wall);
-      if (hit !== null) {
-        if (nearestHit === null || hit.t < nearestHit.t) {
-          nearestHit = hit;
-        }
+      if (hit !== null && (nearestHit === null || hit.t < nearestHit.t)) {
+        nearestHit = hit;
       }
     }
 
-    if (nearestHit === null) {
-      // No wall hit: bullet travels into open space
-      const remainingDist = Math.min(1000, maxDistance - totalDistance);
-      const endPos: Point = {
-        x: currentPos.x + currentDir.x * remainingDist,
-        y: currentPos.y + currentDir.y * remainingDist,
+    // 2. How far the bullet may travel on this leg.
+    const legLimit =
+      nearestHit === null
+        ? Math.min(1000, maxDistance - totalDistance)
+        : nearestHit.t;
+
+    // 3. Find targets struck on this leg, nearest first.
+    const hits = collectTargetHits(currentPos, currentDir, legLimit, remainingTargets);
+
+    if (hits.length > 0) {
+      // The bullet passes through every target it crosses, in order.
+      const lastHit = hits[hits.length - 1];
+      for (const hit of hits) {
+        targetsHit.push(hit.id);
+        remainingTargets.delete(hit.id);
+      }
+
+      totalDistance += lastHit.distance;
+      currentPos = {
+        x: currentPos.x + currentDir.x * lastHit.distance,
+        y: currentPos.y + currentDir.y * lastHit.distance,
       };
 
-      // Check remaining targets along this final segment
-      checkTargetsOnSegment(
-        currentPos,
-        endPos,
-        currentDir,
-        remainingDist,
-        remainingTargets,
-        targetsHit
-      );
+      if (remainingTargets.size === 0) {
+        // Every target is cleared: the bullet stops on the last one it crossed.
+        break;
+      }
+      // Otherwise keep flying in the same direction past the target.
+      continue;
+    }
 
-      totalDistance += remainingDist;
-      currentPos = endPos;
+    // 4. No target on this leg.
+    if (nearestHit === null) {
+      // Open space: travel the remaining budget and stop.
+      totalDistance += legLimit;
+      currentPos = {
+        x: currentPos.x + currentDir.x * legLimit,
+        y: currentPos.y + currentDir.y * legLimit,
+      };
       bounces.push(currentPos);
       break;
     }
 
-    const segLen = nearestHit.t;
-
-    // 2. Check which targets are hit along this segment (before reaching the wall)
-    checkTargetsOnSegment(
-      currentPos,
-      nearestHit.hitPoint,
-      currentDir,
-      segLen,
-      remainingTargets,
-      targetsHit
-    );
-
-    totalDistance += segLen;
+    // Travel to the wall and record the reflection.
+    totalDistance += nearestHit.t;
     currentPos = nearestHit.hitPoint;
     bounces.push(currentPos);
     bounceCount++;
 
-    // Check win condition: if all targets are hit, record and continue or finish
-    if (targetsHit.length === chamber.targets.length) {
-      // All targets cleared!
+    if (remainingTargets.size === 0) {
       break;
     }
 
-    // 3. Reflect the direction vector: v' = v - 2(v . n)n
-    const dot = currentDir.x * nearestHit.normal.x + currentDir.y * nearestHit.normal.y;
-    currentDir = {
+    // Reflect: v' = v - 2(v . n)n, then re-normalize.
+    const dot =
+      currentDir.x * nearestHit.normal.x + currentDir.y * nearestHit.normal.y;
+    currentDir = normalizeVector({
       x: currentDir.x - 2 * dot * nearestHit.normal.x,
       y: currentDir.y - 2 * dot * nearestHit.normal.y,
-    };
-
-    // Ensure direction remains normalized
-    currentDir = normalizeVector(currentDir);
+    });
   }
 
-  const success = targetsHit.length === chamber.targets.length && chamber.targets.length > 0;
+  const success =
+    targetsHit.length === chamber.targets.length && chamber.targets.length > 0;
 
   return {
     success,
@@ -297,38 +337,4 @@ export function simulateShot(
     finalPosition: currentPos,
     bounceCount,
   };
-}
-
-/**
- * Checks all remaining targets along a single ray segment and records hits in chronological order.
- */
-function checkTargetsOnSegment(
-  start: Point,
-  end: Point,
-  dir: Vector,
-  segLen: number,
-  remainingTargets: Map<string, Target>,
-  targetsHitList: string[]
-): void {
-  interface TargetCollision {
-    id: string;
-    distance: number;
-  }
-
-  const hits: TargetCollision[] = [];
-
-  for (const [id, target] of remainingTargets.entries()) {
-    const hitDist = intersectSegmentCircle(start, end, dir, segLen, target);
-    if (hitDist !== null) {
-      hits.push({ id, distance: hitDist });
-    }
-  }
-
-  // Sort by entry distance so targets are registered in the exact order they are struck
-  hits.sort((a, b) => a.distance - b.distance);
-
-  for (const hit of hits) {
-    targetsHitList.push(hit.id);
-    remainingTargets.delete(hit.id);
-  }
 }

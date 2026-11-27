@@ -2,12 +2,11 @@ import { describe, it, expect } from "vitest";
 import {
   simulateShot,
   normalizeVector,
-  dotProduct,
-  crossProduct,
   Chamber,
   Wall,
   Target,
 } from "./sim.js";
+import simSource from "./sim.ts?raw";
 
 describe("Deterministic Ricochet Engine (sim.ts)", () => {
   it("normalizes vectors using only basic arithmetic without trig", () => {
@@ -77,13 +76,17 @@ describe("Deterministic Ricochet Engine (sim.ts)", () => {
 
     expect(res.success).toBe(true);
     expect(res.targetsHit).toEqual(["t1", "t2", "t3"]);
-    expect(res.bounceCount).toBe(3);
+    // Two reflections are needed; the third until-now-reached wall is never hit
+    // because the bullet stops the instant the final target is cleared.
+    expect(res.bounceCount).toBe(2);
     expect(res.bounces[1].x).toBeCloseTo(60, 3);
     expect(res.bounces[1].y).toBeCloseTo(70, 3);
     expect(res.bounces[2].x).toBeCloseTo(30, 3);
     expect(res.bounces[2].y).toBeCloseTo(100, 3);
-    expect(res.bounces[3].x).toBeCloseTo(0, 3);
-    expect(res.bounces[3].y).toBeCloseTo(70, 3);
+    // The bullet stops on the last target's edge, not on a wall behind it.
+    const cdx = res.finalPosition.x - 15;
+    const cdy = res.finalPosition.y - 85;
+    expect(Math.sqrt(cdx * cdx + cdy * cdy)).toBeCloseTo(6, 3);
   });
 
   it("Test 3: Golden vector test verifying bit-identical output", () => {
@@ -166,5 +169,25 @@ describe("Deterministic Ricochet Engine (sim.ts)", () => {
     const result = simulateShot(chamber, { x: 1, y: 0 });
     expect(Number.isNaN(result.totalDistance)).toBe(false);
     expect(result.bounceCount).toBe(0); // Never hits the parallel wall
+  });
+});
+
+describe("Deterministic engine invariants", () => {
+  it("uses only +, -, *, / and Math.sqrt in executable code", () => {
+    // Strip comments so the scan inspects code, not prose.
+    const code = simSource
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\/\/.*$/gm, "");
+
+    for (const forbidden of [
+      "Math.sin",
+      "Math.cos",
+      "Math.tan",
+      "Math.atan2",
+      "Math.random",
+    ]) {
+      expect(code).not.toContain(forbidden);
+    }
+    expect(code).toContain("Math.sqrt");
   });
 });

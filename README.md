@@ -27,12 +27,21 @@ Every day at 00:00 UTC, a new solver-validated tactical chamber unlocks. You are
 03-reddit-game-2026/
 ├── SPEC.md                           # Locked v1 spec with rules, constraints, and schedule
 ├── README.md                         # Project roadmap and quickstart
-├── package.json                      # Scripts (test, typecheck) and dev tooling
+├── index.html                        # Vite game shell (HUD, end card, canvas)
+├── vite.config.ts                    # Minimal Vite config (dev server + build)
+├── package.json                      # Scripts (dev, build, test, typecheck) and dev tooling
 ├── tsconfig.json                     # Strict TypeScript config
+├── public/
+│   └── favicon.svg                   # Manga bullet mark, no stock assets
 ├── src/
-│   └── shared/
-│       ├── sim.ts                    # Deterministic shared ricochet simulation (client + server)
-│       └── sim.test.ts               # Vitest suite: reflection, multi-bounce, golden vector, limits
+│   ├── shared/
+│   │   ├── sim.ts                    # Deterministic shared ricochet simulation (client + server)
+│   │   ├── sim.test.ts               # Engine suite: reflection, multi-bounce, limits, invariants
+│   │   ├── chambers.ts               # Three hand-crafted, human-solvable M1 chambers
+│   │   └── chambers.test.ts          # Structure, solvability sweep, and golden-vector locks
+│   └── client/
+│       ├── main.ts                   # Manga canvas client: aim, fire, bullet-time, end card
+│       └── style.css                 # Ink-on-paper visual identity
 └── docs/
     └── research/
         └── winning-strategies.md     # Competitive analysis of past Devvit hackathon winners
@@ -44,8 +53,8 @@ Every day at 00:00 UTC, a new solver-validated tactical chamber unlocks. You are
 
 | Milestone | Target Date | Status | Deliverable |
 |---|---|---|---|
-| **M0: Smoke Test** | Nov 28 | 🟡 Next Up | Devvit hello-world in private test subreddit + deterministic sim core with unit tests |
-| **M1: Golden Path** | Nov 29-30 | ⚪ Queued | Aim, fire, ricochet, win/lose, bullet-time on 3 hand-crafted chambers |
+| **M0: Smoke Test** | Nov 28 | 🟡 Sim done, Devvit pending | Deterministic sim core with unit tests (done); Devvit hello-world in private test subreddit (pending) |
+| **M1: Golden Path** | Nov 29-30 | 🟢 Done | Aim, fire, ricochet, win/lose, bullet-time on 3 hand-crafted chambers |
 | **M2: Content Pipeline** | Dec 1-2 | ⚪ Queued | Chamber solver + 30 validated chambers committed as JSON |
 | **M3: Community & Redis**| Dec 3-4 | ⚪ Queued | Devvit Redis leaderboards, streaks, and Reddit comment card generation |
 | **M4: Hardening** | Dec 5-6 | ⚪ Queued | Onboarding test, mobile device matrix verification, performance audit |
