@@ -4,7 +4,7 @@
 > **Platform**: Reddit Developer Platform (Devvit Web + Redis)  
 > **Target Prize**: Best Daily Game ($15,000 Cash)  
 > **Architect & Decider**: Ju-Nine  
-> **Status**: M0-M4 Complete (sim, client, content, community, hardening) &bull; M5 Next
+> **Status**: M0-M5 Complete (packaging and Devpost docs ready) &bull; Live upload pending Reddit developer-account onboarding
 
 ## Quickstart
 
@@ -75,8 +75,11 @@ Every day at 00:00 UTC, a new solver-validated tactical chamber unlocks. You are
 │       ├── security.test.ts              # Adversarial fuzzing of /api/submit-shot
 │       └── testing/                  # In-memory Redis fake + solver helper
 └── docs/
-    └── research/
-        └── winning-strategies.md     # Competitive analysis of past Devvit hackathon winners
+    ├── research/
+    │   └── winning-strategies.md     # Competitive analysis of past Devvit hackathon winners
+    └── submission/
+        ├── devpost-pitch.md          # Devpost submission copy (tagline, stage directions, build)
+        └── video-script.md           # 90-second stage-direction demo script for Ju-Nine
 ```
 
 ---
@@ -104,4 +107,4 @@ shared engine server-side before anything is written to Redis.
 | **M2: Content Pipeline** | Dec 1-2 | 🟢 Done | Directional solver + 30 validated daily chambers + UTC day index + archive |
 | **M3: Community & Redis**| Dec 3-4 | 🟢 Done | Devvit Web server, Redis leaderboards, streaks, spoiler share card |
 | **M4: Hardening** | Dec 5-6 | 🟢 Done | Adversarial security fuzzing, device-matrix transform tests, FX/timer memory audit |
-| **M5: Ship & Submit** | Dec 7-8 | ⚪ Queued | Public demo post in subreddit, Devpost submission packaging, final buffer |
+| **M5: Ship & Submit** | Dec 7-8 | 🟢 Docs done, live upload pending | Devpost pitch + 90s video script; package verified; live upload needs Reddit dev-account onboarding |
