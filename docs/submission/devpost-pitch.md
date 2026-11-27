@@ -105,4 +105,7 @@ npm run build     # dist/client (webview) + dist/server (Devvit server)
 npx devvit upload # publish a private version to the App Directory
 ```
 
-Package status: the Devvit build gate passes locally and both bundles are valid (`dist/client` resolves its assets, `dist/server/index.cjs` is valid CommonJS). Live upload and playtest require Reddit developer-account onboarding to be completed first.
+Package status: shipped. The Devvit build gate passes, and **v0.1.0 is uploaded and installed** as the private app `one-bullet-daily`.
+
+- App page: https://developers.reddit.com/apps/one-bullet-daily
+- Playtest subreddit: https://www.reddit.com/r/one_bullet_daily_dev

@@ -4,7 +4,7 @@
 > **Platform**: Reddit Developer Platform (Devvit Web + Redis)  
 > **Target Prize**: Best Daily Game ($15,000 Cash)  
 > **Architect & Decider**: Ju-Nine  
-> **Status**: M0-M5 Complete (packaging and Devpost docs ready) &bull; Live upload pending Reddit developer-account onboarding
+> **Status**: M0-M5 Complete &bull; Uploaded as `one-bullet-daily` v0.1.0 to r/one_bullet_daily_dev
 
 ## Quickstart
 
@@ -88,10 +88,14 @@ Every day at 00:00 UTC, a new solver-validated tactical chamber unlocks. You are
 
 `devvit.json` targets the Devvit Web config schema:
 
+- `name` = `one-bullet-daily` (App Directory slug; `one-bullet` was taken).
 - `post.dir` = `dist/client` (the Vite webview bundle), entry `index.html`.
 - `server.dir` = `dist/server`, entry `index.cjs` (esbuild bundle of `src/server`).
 - `permissions.redis` = `true` for leaderboards and streaks.
 - `triggers.onPostDelete` = `/internal/triggers/post-delete` for privacy cleanup.
+
+Live app: https://developers.reddit.com/apps/one-bullet-daily
+Playtest subreddit: https://www.reddit.com/r/one_bullet_daily_dev
 
 The client posts winning shots to `POST /api/submit-shot`, which re-runs the
 shared engine server-side before anything is written to Redis.
@@ -107,4 +111,4 @@ shared engine server-side before anything is written to Redis.
 | **M2: Content Pipeline** | Dec 1-2 | 🟢 Done | Directional solver + 30 validated daily chambers + UTC day index + archive |
 | **M3: Community & Redis**| Dec 3-4 | 🟢 Done | Devvit Web server, Redis leaderboards, streaks, spoiler share card |
 | **M4: Hardening** | Dec 5-6 | 🟢 Done | Adversarial security fuzzing, device-matrix transform tests, FX/timer memory audit |
-| **M5: Ship & Submit** | Dec 7-8 | 🟢 Docs done, live upload pending | Devpost pitch + 90s video script; package verified; live upload needs Reddit dev-account onboarding |
+| **M5: Ship & Submit** | Dec 7-8 | 🟢 Shipped | Devpost pitch + 90s script; app uploaded as `one-bullet-daily` v0.1.0 and installed to r/one_bullet_daily_dev |
