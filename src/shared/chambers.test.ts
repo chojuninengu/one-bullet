@@ -10,7 +10,7 @@
 
 import { describe, it, expect } from "vitest";
 import { simulateShot, type SimulationResult } from "./sim.js";
-import { CHAMBERS, THE_ANGLE, DOUBLE_BANK, THE_ZIGZAG } from "./chambers.js";
+import { HANDCRAFTED_CHAMBERS, THE_ANGLE, DOUBLE_BANK, THE_ZIGZAG } from "./chambers.js";
 
 /** The intended "well-aimed shot" for each chamber, used for golden output. */
 const SOLUTIONS: Record<string, { x: number; y: number }> = {
@@ -20,13 +20,13 @@ const SOLUTIONS: Record<string, { x: number; y: number }> = {
 };
 
 describe("chambers: structure", () => {
-  it("ships exactly three distinct chambers with valid budgets", () => {
-    expect(CHAMBERS).toHaveLength(3);
+  it("ships exactly three distinct hand-crafted chambers with valid budgets", () => {
+    expect(HANDCRAFTED_CHAMBERS).toHaveLength(3);
 
-    const ids = CHAMBERS.map((c) => c.id);
+    const ids = HANDCRAFTED_CHAMBERS.map((c) => c.id);
     expect(new Set(ids).size).toBe(3);
 
-    for (const chamber of CHAMBERS) {
+    for (const chamber of HANDCRAFTED_CHAMBERS) {
       expect(chamber.walls.length).toBeGreaterThanOrEqual(3);
       expect(chamber.targets.length).toBeGreaterThanOrEqual(2);
       expect(chamber.targets.length).toBeLessThanOrEqual(4);
@@ -57,7 +57,7 @@ describe("chambers: solvability", () => {
       "the-zigzag": { hits: ["c1", "c2", "c3"], bounces: 4 },
     };
 
-    for (const chamber of CHAMBERS) {
+    for (const chamber of HANDCRAFTED_CHAMBERS) {
       const result = simulateShot(chamber, SOLUTIONS[chamber.id]);
       expect(result.success).toBe(true);
       expect(result.targetsHit).toEqual(expectations[chamber.id].hits);
@@ -67,7 +67,7 @@ describe("chambers: solvability", () => {
   });
 
   it("finds at least one clearing aim per chamber in a direction sweep", () => {
-    for (const chamber of CHAMBERS) {
+    for (const chamber of HANDCRAFTED_CHAMBERS) {
       let clearingAims = 0;
       for (let dx = -14; dx <= 14; dx++) {
         for (let dy = -14; dy <= 14; dy++) {

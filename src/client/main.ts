@@ -13,7 +13,7 @@
  * client stays free of Math.random as well.
  */
 
-import { CHAMBERS } from "../shared/chambers.js";
+import { CHAMBERS, getUtcDayIndex } from "../shared/chambers.js";
 import { simulateShot } from "../shared/sim.js";
 import type { Chamber, Point, SimulationResult, Vector } from "../shared/sim.js";
 import "./style.css";
@@ -83,6 +83,39 @@ function firstWallDistance(chamber: Chamber, origin: Point, dir: Vector): number
   return best;
 }
 
+const CHAMBER_DIFFICULTIES: Record<string, "EASY" | "MEDIUM" | "HARD"> = {
+  "day-01-the-angle": "EASY",
+  "day-02-crossfire": "EASY",
+  "day-03-pocket-bank": "EASY",
+  "day-04-refraction": "MEDIUM",
+  "day-05-corner-pocket": "EASY",
+  "day-06-dual-strike": "EASY",
+  "day-07-center-stage": "MEDIUM",
+  "day-08-the-funnel": "MEDIUM",
+  "day-09-wide-alley": "EASY",
+  "day-10-springboard": "MEDIUM",
+  "day-11-double-bank": "MEDIUM",
+  "day-12-corridor-sweep": "MEDIUM",
+  "day-13-diamond-bank": "HARD",
+  "day-14-split-decision": "HARD",
+  "day-15-the-zigzag": "HARD",
+  "day-16-slanted-deflector": "EASY",
+  "day-17-box-divide": "HARD",
+  "day-18-rebound-cross": "HARD",
+  "day-19-the-perch": "HARD",
+  "day-20-switchback": "MEDIUM",
+  "day-21-the-needle": "MEDIUM",
+  "day-22-triple-rebound": "MEDIUM",
+  "day-23-sniper-alley": "MEDIUM",
+  "day-24-blind-bank": "MEDIUM",
+  "day-25-pinball-gate": "MEDIUM",
+  "day-26-ghost-angle": "MEDIUM",
+  "day-27-the-labyrinth": "HARD",
+  "day-28-zero-tolerance": "MEDIUM",
+  "day-29-quad-bank": "MEDIUM",
+  "day-30-the-masterpiece": "HARD",
+};
+
 function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id);
   if (!node) throw new Error(`Missing element #${id}`);
@@ -102,6 +135,11 @@ class Game {
   private readonly elBounces = el<HTMLElement>("statBounces");
   private readonly elNext = el<HTMLButtonElement>("nextBtn");
   private readonly elMotion = el<HTMLButtonElement>("motionToggle");
+  private readonly elArchiveBtn = el<HTMLButtonElement>("archiveBtn");
+  private readonly elCardArchiveBtn = el<HTMLButtonElement>("cardArchiveBtn");
+  private readonly elCloseArchiveBtn = el<HTMLButtonElement>("closeArchiveBtn");
+  private readonly elArchiveModal = el<HTMLDivElement>("archiveModal");
+  private readonly elArchiveGrid = el<HTMLDivElement>("archiveGrid");
 
   private cssW = 0;
   private cssH = 0;
@@ -111,6 +149,7 @@ class Game {
   private chamberIndex = 0;
   private chamber: Chamber = CHAMBERS[0];
   private attemptsUsed = 0;
+  private readonly todayIndex: number = getUtcDayIndex();
 
   private phase: Phase = "aiming";
   private dragging = false;
@@ -153,11 +192,18 @@ class Game {
       this.reducedMotion = !this.reducedMotion;
       this.applyMotionLabel();
     });
+    this.elArchiveBtn.addEventListener("click", () => this.openArchive());
+    this.elCardArchiveBtn.addEventListener("click", () => this.openArchive());
+    this.elCloseArchiveBtn.addEventListener("click", () => this.closeArchive());
+    this.elArchiveModal.addEventListener("click", (e) => {
+      if (e.target === this.elArchiveModal) this.closeArchive();
+    });
 
     this.canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
+    this.populateArchive();
     this.resize();
-    this.setChamber(0);
+    this.setChamber(this.todayIndex);
     this.lastTime = performance.now();
     requestAnimationFrame((t) => this.loop(t));
 
@@ -264,6 +310,58 @@ class Game {
     this.elName.textContent = this.chamber.name ?? this.chamber.id;
     this.updateAmmo();
     this.elCard.hidden = true;
+    this.updateArchiveSelection();
+  }
+
+  private populateArchive(): void {
+    this.elArchiveGrid.innerHTML = "";
+    CHAMBERS.forEach((chamber, index) => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "archive-card";
+      card.dataset.index = String(index);
+      if (index === this.chamberIndex) card.classList.add("is-active");
+
+      const dayStr = `DAY ${(index + 1).toString().padStart(2, "0")}`;
+      const diff = CHAMBER_DIFFICULTIES[chamber.id] ?? "MEDIUM";
+      const isToday = index === this.todayIndex;
+
+      card.innerHTML = `
+        <div class="archive-card-top">
+          <span class="archive-day">${dayStr}</span>
+          ${isToday ? '<span class="badge badge-today">TODAY</span>' : `<span class="badge badge-${diff.toLowerCase()}">${diff}</span>`}
+        </div>
+        <div class="archive-name">${chamber.name ?? chamber.id}</div>
+        <div class="archive-meta">
+          <span>${chamber.targets.length} targets</span>
+          <span>${chamber.maxBounces} max</span>
+        </div>
+      `;
+
+      card.addEventListener("click", () => {
+        this.setChamber(index);
+        this.closeArchive();
+      });
+
+      this.elArchiveGrid.appendChild(card);
+    });
+  }
+
+  private updateArchiveSelection(): void {
+    const cards = this.elArchiveGrid.querySelectorAll<HTMLButtonElement>(".archive-card");
+    cards.forEach((c) => {
+      const idx = Number(c.dataset.index);
+      c.classList.toggle("is-active", idx === this.chamberIndex);
+    });
+  }
+
+  private openArchive(): void {
+    this.updateArchiveSelection();
+    this.elArchiveModal.hidden = false;
+  }
+
+  private closeArchive(): void {
+    this.elArchiveModal.hidden = true;
   }
 
   private resetForAim(): void {
@@ -297,7 +395,7 @@ class Game {
   private bindPointer(): void {
     const canvas = this.canvas;
     canvas.addEventListener("pointerdown", (e) => {
-      if (this.phase !== "aiming") return;
+      if (this.phase !== "aiming" || !this.elArchiveModal.hidden) return;
       canvas.setPointerCapture(e.pointerId);
       this.dragging = true;
       this.showHint(false);

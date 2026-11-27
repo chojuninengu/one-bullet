@@ -1,20 +1,23 @@
 /**
- * One Bullet - hand-crafted Milestone 1 chambers.
+ * One Bullet - Chambers module.
  *
  * Author / Decider: Ju-Nine
  *
+ * Contains both the hand-crafted chambers (Milestone 1) and the full
+ * 30-day calibrated daily suite (Milestone 2).
+ *
  * Each chamber is a closed room with one fixed shooter, two to four targets,
  * and a bounce budget between 3 and 5. Every chamber is guaranteed to be
- * human-solvable: `chambers.test.ts` re-derives a clearing shot for each one,
- * so a regression that makes a room unwinnable fails the suite.
+ * human-solvable and verified by the automated solver.
  *
  * Coordinate space is the canvas convention: x grows right, y grows down.
  */
 
 import type { Chamber, Wall } from "./sim.js";
+import { DAILY_CHAMBERS } from "./dailyChambers.js";
 
 /** Build the four boundary segments of an axis-aligned rectangular room. */
-function rectWalls(x0: number, y0: number, x1: number, y1: number): Wall[] {
+export function rectWalls(x0: number, y0: number, x1: number, y1: number): Wall[] {
   return [
     { p1: { x: x0, y: y0 }, p2: { x: x1, y: y0 } }, // top
     { p1: { x: x1, y: y0 }, p2: { x: x1, y: y1 } }, // right
@@ -77,5 +80,11 @@ export const THE_ZIGZAG: Chamber = {
   maxBounces: 5,
 };
 
-/** All hand-crafted chambers, in play order. */
-export const CHAMBERS: Chamber[] = [THE_ANGLE, DOUBLE_BANK, THE_ZIGZAG];
+/** Hand-crafted golden path chambers from Milestone 1. */
+export const HANDCRAFTED_CHAMBERS: Chamber[] = [THE_ANGLE, DOUBLE_BANK, THE_ZIGZAG];
+
+/** Re-export full 30-day calibrated suite and helpers. */
+export { DAILY_CHAMBERS, LAUNCH_EPOCH, getUtcDayIndex } from "./dailyChambers.js";
+
+/** Active chambers for play: defaults to the full 30-day sequence. */
+export const CHAMBERS: Chamber[] = DAILY_CHAMBERS;
