@@ -1,114 +1,84 @@
 # One Bullet
 
-**Tagline:** A daily manga ricochet puzzle on Reddit: one bullet, 45 seconds, zero luck.
+**Elevator Pitch:** A daily manga ricochet puzzle on Reddit: one bullet, 45 seconds, zero luck. Aim once, watch deterministic ricochets clear the room, and share spoiler-free shots.
 
 **Author / Decider:** Ju-Nine
 
 ---
 
-## Elevator Pitch and Stage Directions (the first 15 seconds)
-
-This is exactly what a judge experiences, second by second.
-
-- **0:00** The judge opens the demo post. The inline splash is one manga panel: today's chamber silhouette in ink on paper, a single crimson target, and one button. No instructions, no menu, no wall of text.
-- **0:03** Tap. The webview expands full screen. The HUD reads `DAY 01: THE ANGLE` and `AMMO 3 / 3`. A pulsing crimson ring sits on the shooter and one line pulses: `DRAG TO AIM`.
-- **0:06** The judge drags anywhere. An ink arrow up to 80px long extends from the shooter. It shows only the first segment, never a single ricochet. Reading the walls is the whole game.
-- **0:09** Release. The arrow becomes a bullet. Everything goes into bullet time.
-- **0:11** The bullet banks off the right wall, then the top wall. Manga speed lines crack on each impact and the frame gives a short shake.
-- **0:13** The shot threads both targets. Ink splatters outward and the targets shatter.
-- **0:15** A single clean result card: `CHAMBER CLEARED`, attempts `1`, bounces `2`, streak `1`, "better than 100% of players today", plus `SHARE MY SHOT` and `CHAMBER ARCHIVE`. One tap copies a spoiler-tagged comment card ready to paste into the thread.
-
-Zero luck. The shot the judge aimed is the shot that happens, on every device, because the physics is deterministic and re-simulated on the server.
-
----
-
 ## Inspiration
 
-We wanted the Wordle feeling with a tactile, physical payoff: a five-second daily ritual that people compare in the comments, but with the satisfying clack of tactical billiards instead of letters. Past Devvit winners all share one trait, a single gesture that reads instantly and feels good. So we built around one gesture: drag, release, watch a bullet do something clever. The ink-on-paper manga look is a deliberate anti-slop choice. It costs nothing to render (CSS and canvas shapes only, no stock assets) and it makes a 45-second loop feel like a collectible panel.
+I wanted to combine the five-second daily ritual of Wordle with the tactile, physical payoff of tactical billiards. Scrolling through Reddit on mobile, the best daily games are the ones you understand in three seconds without reading a tutorial and immediately want to compare in the comment thread.
+
+I designed One Bullet around a single gesture: drag, release, and watch one bullet bank off the walls to clear the room. For the visuals, I deliberately chose an ink-on-paper manga panel look drawn purely with CSS and HTML5 Canvas shapes (zero stock assets). It loads almost instantly inside a mobile Reddit webview and gives a 45-second daily loop an unmistakable, handcrafted identity.
 
 ---
 
-## What It Does
+## What it does
 
-- **One bullet, three attempts.** A daily chamber locks in at 00:00 UTC. Each attempt fires one bullet that reflects perfectly off the walls up to a bounce budget. You clear the room when the bullet passes through every target in a single shot.
-- **Deterministic reflections.** The aim is a normalized vector, not an angle. The bullet path is fully reproducible, so the puzzle is skill and prediction, never engine luck.
-- **30 solver-calibrated chambers.** An offline solver sweeps 720 directions (0.5 degree steps) per room and keeps only chambers whose solution coverage lands in a target difficulty band: Easy 4 to 12 percent, Medium 1.5 to 4 percent, Hard 0.3 to 1.5 percent. The day index is `utcDay - launchDay`. A built-in archive lets the judge flip through all 30.
-- **Server-verified leaderboards.** Scores live in Redis sorted sets scored `attempts * 100 + bounces`, so fewer attempts always wins and fewer bounces breaks the tie. The server re-runs the shared engine on every submitted shot, so a forged, replayed, or wrong-day result is rejected and the board cannot be faked.
-- **Streaks.** Consecutive-day clears are tracked per player in a Redis hash and shown on the result card.
-- **Reddit-native sharing.** One tap copies a spoiler-tagged comment card: visible numbers for bragging, the ricochet line hidden behind a spoiler tag so it never ruins the puzzle.
+- **One bullet, three attempts:** Every day at 00:00 UTC, a new chamber unlocks. You drag once to aim, and the preview shows only the first segment (capped at 80px), never the bounces. Reading the angles is the entire puzzle.
+- **Bullet-time ricochet payoff:** Releasing the shot triggers slow-motion ricochets with manga speed lines, subtle screen shake on wall impacts, and crimson ink-splatter shatters as targets clear.
+- **30 solver-calibrated chambers + Archive:** Every chamber is validated offline by a 720-angle directional sweep solver and calibrated into Easy, Medium, and Hard difficulty bands. An in-game Chamber Archive lets players and judges browse all 30 rooms anytime.
+- **Server-verified Redis leaderboards and streaks:** Winning shots are submitted as normalized aim vectors (`dx, dy`) and re-simulated on the Devvit server before writing to Redis sorted sets (`attempts * 100 + bounces`) and per-user streak hashes.
+- **Reddit-native spoiler share cards:** One tap copies a spoiler-tagged comment card ready to paste directly into the post thread so players can compare attempts, bounces, and streaks without spoiling the solution:
 
-The share card looks like this:
-
-```
-One Bullet: Day 07
-Result: 2/3 attempts (4 bounces)
-Streak: 3 days 🔥
->!🎯💥⬛⬜🎯!<
-```
-
----
-
-## How We Built It
-
-- **Shared deterministic engine (`src/shared/sim.ts`).** One TypeScript module runs on both the browser client and the Devvit server. It uses only `+`, `-`, `*`, `/`, and `Math.sqrt`. Expressions such as `Math.sin`, `Math.cos`, `Math.atan2`, and `Math.random` are banned outright, because engines can diverge in the last bit and that would fork client and server results. Reflection uses the vector formula `v' = v - 2 (v . n) n`. A source-scanning test fails the build if a forbidden function ever appears.
-- **Devvit Web.** `devvit.json` points `post.dir` at the Vite webview bundle (`dist/client`) and `server.dir` at an esbuild CJS bundle (`dist/server/index.cjs`). The server exposes `POST /api/submit-shot`, `GET /api/leaderboard`, and an `onPostDelete` privacy trigger.
-- **Redis with no key scan.** Sorted sets for daily boards, hashes for per-day best scores and streaks, and bounded key builders (`ob:lb:DD`, `ob:day:DD`, `ob:streak:<user>`). Player data is purgeable without a scan.
-- **Vite canvas client.** A single canvas draws walls as thick ink strokes, targets as crimson discs, and effects with an integer PRNG so even the cosmetics are reproducible. The camera transform is a pure function, tested across phone and tablet aspect ratios.
-- **Vitest + Playwright.** 109 unit tests across 14 files, plus a headless browser smoke test that clears real chambers through real pointer drags.
-
----
-
-## Challenges
-
-- **Bit-identical floating point across platforms.** The core risk was client and server disagreeing by one ULP, which would let a winning shot fail server validation. We removed every transcendental function from the hot path, restricted the aim to arithmetic on a vector, and locked the output with golden-vector tests. The server literally re-runs the same function the browser ran.
-- **Difficulty calibration without trigonometry in the engine.** The engine cannot use `Math.sin` or `Math.cos`, but the offline solver can. We sweep 720 directions in the solver, measure the clearing rate, and classify each room, then commit only rooms inside a band. That keeps the runtime deterministic while still giving us calibrated content.
-- **Aim preview that cannot spoil the puzzle.** The preview is capped at 80px and clipped to the first wall, so it can never reveal a bounce, but it still feels responsive.
-- **Server trust.** The client is untrusted. Beyond the engine re-run, we fuzzed the endpoint with `NaN`, `Infinity`, subnormal and giant magnitudes, missing and extra fields, wrong-day indices, fabricated wins, shots that only clear if the bounce budget is exceeded, and SQL/XSS-style user ids. Every one is rejected or stored inertly.
-- **Mobile webview behavior.** `touch-action: none`, `overscroll-behavior: none`, and user-select suppression keep drag-aiming from triggering pull-to-refresh or text selection. The transform guarantees no wall, shooter, or target ever clips, verified across nine viewports from 360x640 up to 1440x900.
-
----
-
-## Accomplishments and What We Learned
-
-- **A self-contained deterministic sim.** The same pure module powers gameplay and anti-cheat, and the golden vectors prove it byte for byte.
-- **Content that gates itself.** The solver is the gate. Nothing impossible or trivial ships, because the pipeline rejects it before commit.
-- **A security posture instead of a security afterthought.** Forged, replayed, wrong-day, over-budget, and hostile-input shots are all covered by tests, not vibes.
-- **Polish that is cheap to run.** The entire interactive webview bundle is about 10 kB gzipped, which matters inside a mobile Reddit webview.
-- **What we would do next.** A "best shots of the day" replay gallery (shots are just aim vectors, so replays are tiny), flair integration for streaks, and a larger calibrated archive.
-
----
-
-## Judging Criteria Map
-
-| Criterion | How One Bullet addresses it |
-|---|---|
-| Delightful UX | One gesture to aim, bullet-time ricochet payoff, one clean result card |
-| Polish | Ink-on-paper manga identity, 60fps canvas, device matrix, reduced-motion support |
-| Reddit-native | Spoiler-tagged share cards, streaks, per-day leaderboards, comment-thread discussion |
-| Daily Content | 30 solver-calibrated chambers, a UTC day index, and an in-app archive |
-
----
-
-## Built With
-
-TypeScript, Devvit, Redis, HTML5 Canvas, Vite, Vitest, Playwright.
-
----
-
-## Build, Test, Run
-
-```bash
-npm install
-npm test          # 109 unit tests
-npm run dev       # play locally at http://localhost:5173
-npm run build     # dist/client (webview) + dist/server (Devvit server)
-npx devvit upload # publish a private version to the App Directory
+```text
+One Bullet: Day 04
+Result: 1/3 attempts (3 bounces)
+Streak: 1 day 🔥
+>!🎯💥⬛⬛⬛🎯!<
 ```
 
-Package status: shipped and verified live on Reddit's cloud infrastructure. **v0.1.3** is uploaded and permanently installed as `one-bullet-daily` on `r/one_bullet_daily_dev` with live Redis persistence and zero server errors.
+---
 
-- Live Demo Post: https://www.reddit.com/r/one_bullet_daily_dev/comments/1ya99hs/
-- Demo Video (56s): https://youtu.be/PNvApNjAeUU
-- App page: https://developers.reddit.com/apps/one-bullet-daily
-- Test subreddit: https://www.reddit.com/r/one_bullet_daily_dev
-- GitHub repository (MIT): https://github.com/chojuninengu/one-bullet
+## How I built it
+
+- **Shared deterministic physics engine (`src/shared/sim.ts`):** A single pure TypeScript module runs identically on both the browser client and the Devvit server. It uses only `+`, `-`, `*`, `/`, and `Math.sqrt`, reflecting rays via `v' = v - 2(v . n)n`. Functions like `Math.sin`, `Math.cos`, `Math.atan2`, and `Math.random` are strictly banned and enforced by an automated source-scanning test so client and server never diverge by even a single floating-point bit.
+- **Offline content pipeline (`src/solver/`):** A 720-direction solver sweeps each candidate chamber in 0.5-degree increments, rejects impossible or trivial rooms, and locks 30 validated daily chambers into `src/shared/dailyChambers.ts` with a UTC day index.
+- **Devvit Web + Redis backend (`src/server/`):** Configured in `devvit.json` (`dist/client` webview + `dist/server/index.cjs` esbuild bundle) with `POST /api/submit-shot`, `GET /api/leaderboard`, moderator post-creation menu actions, `onAppInstall`/`onAppUpgrade` custom post hooks, and an `onPostDelete` privacy purge using scan-free Redis keys.
+- **Lightweight manga canvas client (`src/client/`):** Built with Vite and HTML5 2D Canvas (`~9.6 kB` gzipped), featuring a pure auto-scaling viewport transform tested across 9 mobile/desktop aspect ratios, bounded particle lifecycles, and a reduced-motion toggle.
+- **Verification:** 109 automated Vitest tests across 14 test files covering golden vectors, solver calibration, adversarial security fuzzing, viewport containment, and memory lifecycles, plus headless Playwright smoke tests.
+
+---
+
+## Challenges I ran into
+
+- **Bit-identical determinism across client and server:** Because JavaScript engines can differ in the last bit on transcendental functions, I eliminated all trig and `Math.random` from the simulation, passed normalized aim vectors instead of angles, and locked trajectories with golden-vector tests.
+- **Calibrating difficulty without impossible rooms:** Hand-placing targets often creates rooms that look solvable but have zero winning angles within the bounce budget. Building the 720-angle sweep solver turned level design into a verifiable pipeline where every committed chamber is guaranteed solvable.
+- **Devvit proxy HTTP compliance in production:** While verifying live cloud logs after deploying to Reddit, I caught that Devvit's HTTP proxy (`fetchWebbit`) rejects Node `http.ServerResponse` JSON replies unless an explicit `Content-Length` header is set. Fixing `sendJson` with `Buffer.byteLength` resolved live trigger and API responses immediately.
+- **Mobile webview ergonomics:** Preventing pull-to-refresh and text selection during drag-aiming required combining `touch-action: none`, `overscroll-behavior: none`, and a mathematically bounded viewport transform so walls and targets never clip on compact or tall phones.
+
+---
+
+## Accomplishments that I'm proud of
+
+- Shipping a real, permanently hosted Devvit Web app (`one-bullet-daily` v0.1.3) running live on Reddit's cloud infrastructure with Redis leaderboards, streaks, and zero external servers.
+- Achieving a `9.6 kB` gzipped interactive manga webview backed by 109 passing unit and adversarial security tests.
+- Designing anti-cheat from first principles: because every shot is a tiny normalized vector, the server independently re-simulates and rejects forged, over-budget, replayed, or wrong-day submissions.
+
+---
+
+## What I learned
+
+- Building natively for Reddit means designing for the comment thread from day one, not bolting social sharing on at the end.
+- Isolating the Devvit SDK behind narrow TypeScript ports (`RedisLike`, `PostSubmitter`) makes server logic, security fuzzing, and privacy cleanup 100% unit-testable locally while keeping live Reddit deployment rock-solid.
+- Checking live `devvit logs` immediately after deployment catches real platform constraints (like explicit `Content-Length` headers) that local mocks never expose.
+
+---
+
+## What's next for One Bullet
+
+- A "Best Shots of the Day" replay gallery where players can watch the cleanest winning trajectories directly inside the post (since each replay is just a tiny `{dx, dy}` vector).
+- Community user flair milestones tied to daily completion streaks.
+- Expanding the solver-calibrated archive with new obstacle geometries and weekly themed challenge packs.
+
+---
+
+## Live Links & Built With
+
+- **Live Demo Post:** https://www.reddit.com/r/one_bullet_daily_dev/comments/1ya99hs/
+- **Demo Video (56s):** https://youtu.be/PNvApNjAeUU
+- **Devvit App Page:** https://developers.reddit.com/apps/one-bullet-daily
+- **Test Subreddit:** https://www.reddit.com/r/one_bullet_daily_dev
+- **GitHub Repository (MIT):** https://github.com/chojuninengu/one-bullet
+- **Built With:** TypeScript, Devvit, Redis, HTML5 Canvas, Vite, Vitest, Playwright
