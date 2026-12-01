@@ -1,85 +1,72 @@
-# One Bullet - 90-Second Demo Video Script
+# One Bullet - 55-Second Demo Video Script
 
 **Speaker:** Ju-Nine
-**Length:** 90 seconds
-**Format:** screen capture of the live game with voiceover, plus two short overlay cards
-**Capture:** 1080x1920 vertical (phone-framed, Reddit feed native). Record on a real device or a phone-sized browser window at 390x844.
+**Target Length:** 55 seconds (safely under Reddit's 1-minute demo cap)
+**Format:** Screen recording of the live Reddit post with natural voiceover
+**Live Post URL:** https://www.reddit.com/r/one_bullet_daily_dev/comments/1ya99hs/
+**Capture:** Vertical 1080x1920 (Reddit mobile app or phone-sized browser window at 390x844)
 **Author / Decider:** Ju-Nine
 
 ---
 
 ## Pre-record Checklist
 
-- Run `npm run dev` and open the game; confirm the chamber shows `DAY 01: THE ANGLE`.
-- Have a known winning drag ready so the demo shot clears on the first attempt.
-- Turn sound design on: a soft whoosh on fire, a sharp tick per wall hit, a crack on target break.
-- Pre-open a Reddit comment box in a second window to paste the share card live.
-- Keep the cursor large and visible; move slowly on camera.
-- Total spoken words are about 240, which lands at roughly 90 seconds at a natural pace. Do not rush.
+- Open the live Reddit post in `r/one_bullet_daily_dev`: `https://www.reddit.com/r/one_bullet_daily_dev/comments/1ya99hs/`.
+- Confirm the post loads directly from Reddit (`one-bullet-daily` v0.1.3, no local dev server needed).
+- Practice one clean clearing angle on today's chamber so the shot clears smoothly on camera.
+- Keep cursor/touch movements slow and deliberate so the bullet-time ricochet reads clearly.
+- Total spoken length is ~135 words (~52 to 55 seconds at a natural, unhurried pace).
 
 ---
 
-## 0:00 to 0:15 - Hook
+## 0:00 to 0:10 - Hook (Live on Reddit)
 
-**VO:** "This is One Bullet. A daily puzzle on Reddit where you get one shot, one bullet, and forty-five seconds to clear the room. No luck. Only angles."
+**VO:** "This is One Bullet. A daily manga ricochet puzzle built natively for Reddit: one bullet, forty-five seconds, zero luck."
 
 **On screen:**
-- 0:00 Cold open on the inline post splash: ink on paper, one chamber silhouette, one button reading `TAKE THE SHOT`. Hold for a beat.
-- 0:03 Tap. The webview expands to full screen. HUD shows `DAY 01: THE ANGLE` and `AMMO 3 / 3`.
-- 0:06 A pulsing crimson ring on the shooter, one line pulsing: `DRAG TO AIM`.
-- 0:09 Drag and hold. An ink arrow extends up to 80px from the shooter and stops at the first wall.
-
-**Direction:** Let the interface breathe. Do not explain the controls on screen, the game already does.
+- 0:00 Start directly on the live Reddit post in `r/one_bullet_daily_dev`.
+- 0:03 Expand the game view. Show the clean ink-on-paper chamber, HUD (`AMMO 3 / 3`), and pulsing `DRAG TO AIM`.
+- 0:07 Begin dragging. Show the ink aim arrow stopping at 80px (first segment only, no bounce preview).
 
 ---
 
-## 0:15 to 0:45 - Gameplay Demo and Ricochet Payoff
+## 0:10 to 0:30 - The Ricochet Payoff
 
-**VO:** "Aim is a single drag. The preview shows only the first segment, never the bounce. Release, and time slows down while the bullet does the rest. Watch it bank off the right wall, then the top wall, and thread both targets in one shot. That ricochet is not luck. The physics is deterministic and it is re-simulated on the server, so the shot you aimed is the shot that happens, on every device."
+**VO:** "Drag once to aim. The preview never shows a bounce, so reading the walls is the whole puzzle. Release, and bullet time kicks in as one deterministic shot banks off the walls and shatters every target in the room."
 
 **On screen:**
-- 0:17 Release the shot. Bullet time engages. Follow the bullet with the frame.
-- 0:21 First wall hit: speed lines crack, subtle screen shake.
-- 0:25 Second wall hit: another impact burst.
-- 0:28 The bullet crosses both targets. Ink splatter, targets shatter.
-- 0:31 Result card lands: `CHAMBER CLEARED`, attempts `1`, bounces `2`, streak `1`, "better than 100% of players today".
-- 0:36 Fire a deliberate miss to show the `AMMO 2 / 3` counter and a second attempt, then clear it.
+- 0:12 Release the drag. Let bullet-time slow motion breathe.
+- 0:15 First wall impact: manga speed lines flash and subtle screen shake triggers.
+- 0:19 Second wall bounce and target hits: crimson ink splatters shatter every target.
+- 0:24 Result card snaps in: `CHAMBER CLEARED`, attempts, bounces, streak, and daily percentile from Redis.
 
-**Direction:** Slow, deliberate cursor movement. The payoff is the slow-motion arc, do not cut away early.
+**Direction:** Do not rush the slow-motion arc. The bounce payoff is the star of the video.
 
 ---
 
-## 0:45 to 1:15 - Reddit Integration and Spoiler Cards
+## 0:30 to 0:45 - Reddit Community Loop and Archive
 
-**VO:** "The result card is built for the thread. One tap copies a spoiler-tagged comment card: the numbers stay visible to compare, and the actual ricochet line stays hidden behind a spoiler tag so nobody gets spoiled. Scores go to a per-day Redis leaderboard, ranked by attempts and then by bounces. Streaks carry across days. And because every shot is just an aim vector, the server can replay any win to prove it is real."
+**VO:** "Tap Share My Shot to copy a spoiler-tagged comment card: your score stays visible, while the ricochet path stays hidden behind Reddit spoiler tags. Every day unlocks a new solver-validated room, with thirty calibrated chambers in the archive."
 
 **On screen:**
-- 0:47 Open the `CHAMBER ARCHIVE` and scroll the 30 calibrated chambers.
-- 0:53 Tap `SHARE MY SHOT`. Toast: `COPIED TO CLIPBOARD`.
-- 0:56 Paste into the Reddit comment box. Show the spoiler tag collapsing the ricochet line.
-- 1:02 Cut to a compact overlay card titled "Server-verified" listing: re-simulated shots, sorted-set leaderboard, streaks in Redis, privacy purge on post delete.
-- 1:08 Return to the game on a different day (`DAY 07`) to show daily variety.
-
-**Direction:** Keep the paste real, not simulated. Judges notice when the comment loop is faked.
+- 0:31 Tap `SHARE MY SHOT`. Show the `COPIED TO CLIPBOARD` toast.
+- 0:34 Paste the spoiler-tagged card into the Reddit comment box under the post so judges see the live spoiler markup.
+- 0:39 Open `CHAMBER ARCHIVE` briefly and scroll across the 30 Easy, Medium, and Hard daily chambers.
 
 ---
 
-## 1:15 to 1:30 - Technical Architecture and Wrap
+## 0:45 to 0:55 - Architecture and Wrap
 
-**VO:** "Under the hood it is one deterministic TypeScript engine shared by the canvas client and the Devvit server. Only plus, minus, times, divide, and square root. No trig, no random, so client and server agree bit for bit. Around it: 30 solver-calibrated chambers, 105 tests, and a ten kilobyte webview. One bullet, one gesture, zero luck. Built for Reddit."
+**VO:** "Under the hood, client and Devvit server share one deterministic TypeScript engine with zero trig or random calls, so the server re-simulates every winning shot before updating Redis leaderboards. One bullet, one gesture, built for Reddit."
 
 **On screen:**
-- 1:17 Overlay card "How it works": shared sim, Devvit Web, Redis sorted sets, Vite canvas client.
-- 1:24 Quick montage of three chambers clearing, one frame each.
-- 1:28 End card: `One Bullet`, tagline, `TypeScript, Devvit, Redis, HTML5 Canvas, Vite, Vitest, Playwright`.
-
-**Direction:** Land the last line on a beat and hold the end card for two seconds.
+- 0:45 Fire one quick trick shot in a second archive chamber (for visual variety).
+- 0:52 Hold cleanly on the cleared result card (or a crisp end title card: `One Bullet - Built with Devvit Web, TypeScript & Redis`).
 
 ---
 
-## Do Not
+## Quick Reminders
 
-- Do not narrate the controls in the Hook; the pulsing arrow is the tutorial.
-- Do not reveal a bounce in the aim preview at any point; the preview is first-segment only.
-- Do not show a loading spinner or a lag frame; trim to the tightest run.
-- Do not exceed 92 seconds; the Devpost limit is a ceiling, not a target.
+- Keep total runtime strictly under 60 seconds (52 to 57 seconds is the sweet spot).
+- Record on the real Reddit post so judges immediately see it running live inside Reddit.
+- Never show a bounce line in the aim preview; the first-segment-only rule is a core feature.

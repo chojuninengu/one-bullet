@@ -54,7 +54,7 @@ Streak: 3 days 🔥
 - **Devvit Web.** `devvit.json` points `post.dir` at the Vite webview bundle (`dist/client`) and `server.dir` at an esbuild CJS bundle (`dist/server/index.cjs`). The server exposes `POST /api/submit-shot`, `GET /api/leaderboard`, and an `onPostDelete` privacy trigger.
 - **Redis with no key scan.** Sorted sets for daily boards, hashes for per-day best scores and streaks, and bounded key builders (`ob:lb:DD`, `ob:day:DD`, `ob:streak:<user>`). Player data is purgeable without a scan.
 - **Vite canvas client.** A single canvas draws walls as thick ink strokes, targets as crimson discs, and effects with an integer PRNG so even the cosmetics are reproducible. The camera transform is a pure function, tested across phone and tablet aspect ratios.
-- **Vitest + Playwright.** 105 unit tests across 13 files, plus a headless browser smoke test that clears real chambers through real pointer drags.
+- **Vitest + Playwright.** 109 unit tests across 14 files, plus a headless browser smoke test that clears real chambers through real pointer drags.
 
 ---
 
@@ -99,13 +99,15 @@ TypeScript, Devvit, Redis, HTML5 Canvas, Vite, Vitest, Playwright.
 
 ```bash
 npm install
-npm test          # 105 unit tests
+npm test          # 109 unit tests
 npm run dev       # play locally at http://localhost:5173
 npm run build     # dist/client (webview) + dist/server (Devvit server)
 npx devvit upload # publish a private version to the App Directory
 ```
 
-Package status: shipped. The Devvit build gate passes, and **v0.1.0 is uploaded and installed** as the private app `one-bullet-daily`.
+Package status: shipped and verified live on Reddit's cloud infrastructure. **v0.1.3** is uploaded and permanently installed as `one-bullet-daily` on `r/one_bullet_daily_dev` with live Redis persistence and zero server errors.
 
+- Live Demo Post: https://www.reddit.com/r/one_bullet_daily_dev/comments/1ya99hs/
 - App page: https://developers.reddit.com/apps/one-bullet-daily
-- Playtest subreddit: https://www.reddit.com/r/one_bullet_daily_dev
+- Test subreddit: https://www.reddit.com/r/one_bullet_daily_dev
+- GitHub repository (MIT): https://github.com/chojuninengu/one-bullet
