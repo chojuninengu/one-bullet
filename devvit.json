@@ -5,7 +5,8 @@
     "dir": "dist/client",
     "entrypoints": {
       "default": {
-        "entry": "index.html"
+        "entry": "index.html",
+        "height": "tall"
       }
     }
   },
@@ -14,10 +15,24 @@
     "entry": "index.cjs"
   },
   "permissions": {
-    "redis": true
+    "redis": true,
+    "reddit": true
   },
   "triggers": {
+    "onAppInstall": "/internal/on-app-install",
+    "onAppUpgrade": "/internal/on-app-upgrade",
     "onPostDelete": "/internal/triggers/post-delete"
+  },
+  "menu": {
+    "items": [
+      {
+        "label": "Create One Bullet Post",
+        "description": "Spawn a playable One Bullet daily ricochet chamber post",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/post-create"
+      }
+    ]
   },
   "scripts": {
     "build": "npm run build"
