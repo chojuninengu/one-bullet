@@ -108,6 +108,7 @@ npx devvit upload # publish a private version to the App Directory
 Package status: shipped and verified live on Reddit's cloud infrastructure. **v0.1.3** is uploaded and permanently installed as `one-bullet-daily` on `r/one_bullet_daily_dev` with live Redis persistence and zero server errors.
 
 - Live Demo Post: https://www.reddit.com/r/one_bullet_daily_dev/comments/1ya99hs/
+- Demo Video (56s): https://youtu.be/PNvApNjAeUU
 - App page: https://developers.reddit.com/apps/one-bullet-daily
 - Test subreddit: https://www.reddit.com/r/one_bullet_daily_dev
 - GitHub repository (MIT): https://github.com/chojuninengu/one-bullet

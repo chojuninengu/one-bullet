@@ -4,14 +4,17 @@
 > **Platform**: Reddit Developer Platform (Devvit Web + Redis)  
 > **Target Prize**: Best Daily Game ($15,000 Cash)  
 > **Architect & Decider**: Ju-Nine  
-> **Status**: M0-M5 Complete &bull; Uploaded as `one-bullet-daily` v0.1.0 to r/one_bullet_daily_dev
+> **Status**: M0-M5 Complete &bull; Live on Reddit as `one-bullet-daily` v0.1.3  
+> **Live Demo Post**: https://www.reddit.com/r/one_bullet_daily_dev/comments/1ya99hs/  
+> **Demo Video (56s)**: https://youtu.be/PNvApNjAeUU  
+> **Devvit App Page**: https://developers.reddit.com/apps/one-bullet-daily  
 
 ## Quickstart
 
 ```bash
 npm install
 npm run dev        # play locally at http://localhost:5173
-npm test           # 105 unit tests
+npm test           # 109 unit tests
 npm run build      # dist/client (webview) + dist/server (Devvit server)
 ```
 
@@ -79,7 +82,7 @@ Every day at 00:00 UTC, a new solver-validated tactical chamber unlocks. You are
     │   └── winning-strategies.md     # Competitive analysis of past Devvit hackathon winners
     └── submission/
         ├── devpost-pitch.md          # Devpost submission copy (tagline, stage directions, build)
-        └── video-script.md           # 90-second stage-direction demo script for Ju-Nine
+        └── video-script.md           # 55-second stage-direction demo script for Ju-Nine
 ```
 
 ---
@@ -89,13 +92,16 @@ Every day at 00:00 UTC, a new solver-validated tactical chamber unlocks. You are
 `devvit.json` targets the Devvit Web config schema:
 
 - `name` = `one-bullet-daily` (App Directory slug; `one-bullet` was taken).
-- `post.dir` = `dist/client` (the Vite webview bundle), entry `index.html`.
+- `post.dir` = `dist/client` (the Vite webview bundle), entry `index.html` (`height: "tall"`).
 - `server.dir` = `dist/server`, entry `index.cjs` (esbuild bundle of `src/server`).
-- `permissions.redis` = `true` for leaderboards and streaks.
-- `triggers.onPostDelete` = `/internal/triggers/post-delete` for privacy cleanup.
+- `permissions.redis` = `true` for leaderboards and streaks; `permissions.reddit` = `true` for custom post creation.
+- `triggers` = `onAppInstall`, `onAppUpgrade` (idempotent post creation), and `onPostDelete` (privacy cleanup).
+- `menu.items` = moderator action "Create One Bullet Post" (`/internal/menu/post-create`).
 
-Live app: https://developers.reddit.com/apps/one-bullet-daily
-Playtest subreddit: https://www.reddit.com/r/one_bullet_daily_dev
+- Live Demo Post: https://www.reddit.com/r/one_bullet_daily_dev/comments/1ya99hs/
+- Demo Video (56s): https://youtu.be/PNvApNjAeUU
+- Live App Page: https://developers.reddit.com/apps/one-bullet-daily
+- Test Subreddit: https://www.reddit.com/r/one_bullet_daily_dev
 
 The client posts winning shots to `POST /api/submit-shot`, which re-runs the
 shared engine server-side before anything is written to Redis.
@@ -111,4 +117,4 @@ shared engine server-side before anything is written to Redis.
 | **M2: Content Pipeline** | Dec 1-2 | 🟢 Done | Directional solver + 30 validated daily chambers + UTC day index + archive |
 | **M3: Community & Redis**| Dec 3-4 | 🟢 Done | Devvit Web server, Redis leaderboards, streaks, spoiler share card |
 | **M4: Hardening** | Dec 5-6 | 🟢 Done | Adversarial security fuzzing, device-matrix transform tests, FX/timer memory audit |
-| **M5: Ship & Submit** | Dec 7-8 | 🟢 Shipped | Devpost pitch + 90s script; app uploaded as `one-bullet-daily` v0.1.0 and installed to r/one_bullet_daily_dev |
+| **M5: Ship & Submit** | Dec 7-8 | 🟢 Shipped | Devpost pitch + 56s demo video; `one-bullet-daily` v0.1.3 live on r/one_bullet_daily_dev |
