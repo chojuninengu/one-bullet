@@ -30,11 +30,13 @@ import { getTopScores } from "./leaderboard.js";
 import { handlePostDelete, type PostDeletePayload } from "./privacy.js";
 import { createGamePost, ensureInitialPost } from "./postCreator.js";
 
-const JSON_HEADERS = { "content-type": "application/json; charset=utf-8" };
-
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
-  res.writeHead(status, JSON_HEADERS);
-  res.end(JSON.stringify(body));
+  const payload = JSON.stringify(body);
+  res.writeHead(status, {
+    "content-type": "application/json; charset=utf-8",
+    "content-length": String(Buffer.byteLength(payload, "utf8")),
+  });
+  res.end(payload);
 }
 
 async function readJson(req: IncomingMessage): Promise<unknown> {
@@ -84,6 +86,9 @@ const server = createServer(async (req, res) => {
         return;
       }
       const outcome = await ensureInitialPost(reddit, devvitRedisClient(), subredditName);
+      console.log(
+        `One Bullet ${url.pathname}: created=${outcome.created} postId=${outcome.postId} url=${outcome.url ?? "existing"}`
+      );
       sendJson(res, 200, {
         status: "ok",
         message: outcome.created
@@ -102,6 +107,7 @@ const server = createServer(async (req, res) => {
         return;
       }
       const post = await createGamePost(reddit, subredditName);
+      console.log(`One Bullet menu post-create: postId=${post.id} url=${post.url}`);
       sendJson(res, 200, {
         navigateTo: post.url,
       });
